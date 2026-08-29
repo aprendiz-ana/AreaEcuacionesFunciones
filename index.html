@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matemáticas aplicadas — Casa de chocolate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cocoa-950:#2B180F;
+    --cocoa-800:#4A2A18;
+    --cocoa-600:#7A4426;
+    --caramel-500:#C98A3E;
+    --caramel-300:#E3B368;
+    --cream-050:#FFFBF4;
+    --cream-100:#FBF3E7;
+    --mint-500:#4F9C82;
+    --mint-100:#DCEFE7;
+    --ink:#2B180F;
+    --shadow: 0 10px 30px rgba(43,24,15,0.12);
+    --radius: 18px;
+    font-size: 16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background: var(--cream-100);
+    color: var(--ink);
+    font-family:'Public Sans', sans-serif;
+    overflow:hidden;
+  }
+  .display{ font-family:'Fraunces', serif; }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+
+  /* ---------- Shell ---------- */
+  .app{
+    position:relative;
+    width:100vw; height:100vh;
+    display:flex; flex-direction:column;
+  }
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 18px clamp(20px,4vw,56px) 0;
+    flex-shrink:0;
+  }
+  .brand{
+    display:flex; align-items:center; gap:10px;
+    font-family:'Fraunces',serif; font-weight:700; font-size:1rem;
+    color:var(--cocoa-800); letter-spacing:.01em;
+  }
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--caramel-500);}
+  .progress-label{
+    font-family:'IBM Plex Mono',monospace; font-size:.8rem; color:var(--cocoa-600);
+    letter-spacing:.04em;
+  }
+  .progress-track{
+    height:3px; background:rgba(74,42,24,0.12); border-radius:3px; overflow:hidden;
+    margin: 10px clamp(20px,4vw,56px) 0; flex-shrink:0;
+  }
+  .progress-fill{
+    height:100%; background: linear-gradient(90deg, var(--caramel-500), var(--mint-500));
+    width:6.25%; transition: width .5s cubic-bezier(.65,0,.35,1);
+  }
+
+  .deck{
+    position:relative; flex:1; overflow:hidden;
+  }
+  .slide{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding: 20px clamp(24px,6vw,90px) 70px;
+    opacity:0; pointer-events:none;
+    transform: translateY(14px);
+    transition: opacity .45s ease, transform .5s cubic-bezier(.2,.8,.2,1);
+    overflow-y:auto;
+  }
+  .slide.active{ opacity:1; pointer-events:auto; transform:translateY(0); }
+  .slide-inner{ width:100%; max-width: 1000px; margin:0 auto; }
+
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:.72rem; text-transform:uppercase;
+    letter-spacing:.12em; color:var(--mint-500); font-weight:600; margin-bottom:10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .eyebrow::before{ content:''; width:22px; height:1px; background:var(--mint-500); display:inline-block;}
+  h1.slide-title{
+    font-family:'Fraunces',serif; font-weight:700; font-size:clamp(1.7rem,4vw,2.7rem);
+    line-height:1.08; margin:0 0 8px; color:var(--cocoa-950);
+  }
+  .subtitle{ color:var(--cocoa-600); font-size:1.02rem; margin:0 0 26px; max-width:640px; }
+
+  /* nav arrows */
+  .navbtn{
+    position:absolute; top:50%; transform:translateY(-50%);
+    width:46px; height:46px; border-radius:50%; border:1px solid rgba(74,42,24,.15);
+    background: var(--cream-050); color:var(--cocoa-800); cursor:pointer;
+    display:flex; align-items:center; justify-content:center; font-size:1.2rem;
+    box-shadow: var(--shadow); z-index:20; transition: transform .15s ease, background .15s ease;
+  }
+  .navbtn:hover{ background:var(--caramel-300); transform:translateY(-50%) scale(1.06); }
+  .navbtn:disabled{ opacity:.25; cursor:default; }
+  .navbtn:disabled:hover{ transform:translateY(-50%); background:var(--cream-050); }
+  #prevBtn{ left: clamp(6px,2vw,26px); }
+  #nextBtn{ right: clamp(6px,2vw,26px); }
+
+  .dots{
+    position:absolute; bottom:16px; left:0; right:0;
+    display:flex; justify-content:center; gap:7px; z-index:20;
+  }
+  .dot-btn{
+    width:7px; height:7px; border-radius:50%; border:none; background:rgba(74,42,24,.22);
+    cursor:pointer; padding:0; transition: all .2s ease;
+  }
+  .dot-btn.active{ width:20px; border-radius:5px; background:var(--caramel-500); }
+
+  /* ---------- generic components ---------- */
+  .card{
+    background:var(--cream-050); border:1px solid rgba(74,42,24,.1);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .grid{ display:grid; gap:16px; }
+  .grid-3{ grid-template-columns:repeat(3,1fr); }
+  .grid-2{ grid-template-columns:repeat(2,1fr); }
+  @media (max-width:720px){ .grid-3{grid-template-columns:1fr 1fr;} .grid-2{grid-template-columns:1fr;} }
+
+  .pill{
+    display:inline-flex; align-items:center; gap:6px; padding:5px 12px;
+    border-radius:99px; background:var(--mint-100); color:var(--mint-500);
+    font-size:.78rem; font-weight:600; font-family:'IBM Plex Mono',monospace;
+  }
+
+  button.btn{
+    font-family:'Public Sans',sans-serif; font-weight:600; font-size:.92rem;
+    padding:11px 20px; border-radius:12px; border:none; cursor:pointer;
+    background: var(--cocoa-800); color:var(--cream-050); transition: transform .12s ease, background .15s ease;
+  }
+  button.btn:hover{ background:var(--cocoa-950); transform:translateY(-1px); }
+  button.btn.ghost{ background:transparent; color:var(--cocoa-800); border:1.5px solid rgba(74,42,24,.3); }
+  button.btn.ghost:hover{ background:rgba(74,42,24,.06); }
+  button.btn.mint{ background:var(--mint-500); }
+  button.btn.mint:hover{ background:#3f8b6f; }
+
+  input[type=range]{
+    -webkit-appearance:none; width:100%; height:5px; border-radius:5px;
+    background: rgba(74,42,24,.15); outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:18px; height:18px; border-radius:50%;
+    background: var(--caramel-500); border:3px solid var(--cream-050); box-shadow:0 1px 4px rgba(0,0,0,.25); cursor:pointer;
+  }
+  input[type=number]{
+    font-family:'IBM Plex Mono',monospace; font-size:.95rem; padding:8px 10px;
+    border-radius:9px; border:1.5px solid rgba(74,42,24,.2); width:120px; background:var(--cream-050); color:var(--ink);
+  }
+  label.field-label{ font-size:.78rem; color:var(--cocoa-600); font-weight:600; display:block; margin-bottom:4px; }
+
+  .formula-box{
+    font-family:'IBM Plex Mono',monospace; background:var(--cocoa-950); color:var(--cream-100);
+    padding:16px 20px; border-radius:14px; font-size:1.15rem; letter-spacing:.02em;
+    display:inline-block;
+  }
+  .formula-box .accent{ color:var(--caramel-300); }
+  .formula-box .accent2{ color:#8fd8bd; }
+
+  /* ---------- Slide 1: Portada ---------- */
+  .cover{ text-align:center; }
+  .cover .house-wrap{ margin: 0 auto 18px; width:150px; }
+  .cover h1{ font-size:clamp(2.2rem,6vw,4rem); }
+  .cover .sub{ font-size:1.15rem; color:var(--cocoa-600); margin-top:4px;}
+  .cover .tag{ margin-top:26px; }
+
+  /* ---------- Slide 2 grid ---------- */
+  .use-card{ padding:18px; cursor:default; position:relative; overflow:hidden; }
+  .use-card .icon{ font-size:1.6rem; }
+  .use-card .label{ font-family:'Fraunces',serif; font-weight:600; margin-top:8px; font-size:1.02rem; }
+  .use-card .desc{
+    font-size:.85rem; color:var(--cocoa-600); margin-top:6px; max-height:0; opacity:0;
+    transition: max-height .3s ease, opacity .3s ease;
+  }
+  .use-card:hover .desc{ max-height:80px; opacity:1; }
+
+  /* area slide */
+  .split{ display:grid; grid-template-columns: 1fr 1fr; gap:32px; align-items:center; }
+  @media (max-width:760px){ .split{grid-template-columns:1fr;} }
+  .control{ margin-bottom:16px; }
+  .control .row{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px;}
+  .control .val{ font-family:'IBM Plex Mono',monospace; color:var(--caramel-500); font-weight:600; }
+  .shape-stage{ display:flex; align-items:flex-end; justify-content:center; height:260px; }
+
+  /* tabs */
+  .tabs{ display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; }
+  .tab-btn{
+    font-family:'IBM Plex Mono',monospace; font-size:.82rem; padding:8px 16px; border-radius:99px;
+    border:1.5px solid rgba(74,42,24,.2); background:transparent; cursor:pointer; color:var(--cocoa-800);
+  }
+  .tab-btn.active{ background:var(--cocoa-800); color:var(--cream-050); border-color:var(--cocoa-800); }
+  .tab-panel{ display:none; }
+  .tab-panel.active{ display:block; }
+
+  /* equation balance */
+  .balance-wrap{ display:flex; flex-direction:column; align-items:center; gap:18px; }
+  .result-msg{ min-height:26px; font-weight:600; font-size:.95rem; }
+  .result-msg.ok{ color:var(--mint-500); }
+  .result-msg.bad{ color:#c9633e; }
+  .steps-box{ margin-top:14px; }
+  .step-line{
+    font-family:'IBM Plex Mono',monospace; padding:8px 0; opacity:0; transform:translateX(-6px);
+    transition: all .35s ease; border-bottom:1px dashed rgba(74,42,24,.12);
+  }
+  .step-line.show{ opacity:1; transform:translateX(0); }
+
+  /* variable houses */
+  .house-row{ display:flex; flex-wrap:wrap; gap:6px; max-width:560px; min-height:70px; align-items:center; }
+  .house-row span{ font-size:1.4rem; animation: pop .25s ease; }
+  @keyframes pop{ from{transform:scale(0);} to{transform:scale(1);} }
+
+  /* flip cards */
+  .flip-card{ perspective:1000px; height:130px; cursor:pointer; }
+  .flip-inner{
+    position:relative; width:100%; height:100%; transition: transform .5s;
+    transform-style:preserve-3d;
+  }
+  .flip-card.flipped .flip-inner{ transform: rotateY(180deg); }
+  .flip-face{
+    position:absolute; inset:0; border-radius:14px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; backface-visibility:hidden; padding:10px; text-align:center;
+  }
+  .flip-front{ background:var(--cream-050); border:1.5px solid rgba(74,42,24,.15); }
+  .flip-front.fixed{ border-color:var(--caramel-500); }
+  .flip-front.variable{ border-color:var(--mint-500); }
+  .flip-back{
+    background:var(--cocoa-800); color:var(--cream-050); transform:rotateY(180deg); font-size:.82rem;
+  }
+  .flip-front .icon{ font-size:1.7rem; }
+  .flip-front .name{ font-weight:600; margin-top:6px; font-family:'Fraunces',serif; }
+  .flip-front .tag2{ font-size:.7rem; margin-top:4px; font-family:'IBM Plex Mono',monospace; }
+  .flip-front .tag2.fixed{ color:var(--caramel-500); }
+  .flip-front .tag2.variable{ color:var(--mint-500); }
+
+  /* accordion */
+  .acc-item{ border-bottom:1px solid rgba(74,42,24,.12); }
+  .acc-q{
+    display:flex; justify-content:space-between; align-items:center; padding:16px 4px;
+    cursor:pointer; font-weight:600;
+  }
+  .acc-q .chev{ transition: transform .25s ease; color:var(--caramel-500); }
+  .acc-item.open .acc-q .chev{ transform: rotate(45deg); }
+  .acc-a{ max-height:0; overflow:hidden; transition: max-height .3s ease; font-size:.9rem; color:var(--cocoa-600); }
+  .acc-item.open .acc-a{ max-height:120px; padding-bottom:14px; }
+
+  /* checklist */
+  .check-item{
+    display:flex; gap:12px; align-items:flex-start; padding:14px; border-radius:14px; cursor:pointer;
+    border:1.5px solid rgba(74,42,24,.12); margin-bottom:10px; transition: background .15s ease;
+  }
+  .check-item.done{ background:var(--mint-100); border-color:var(--mint-500); }
+  .check-box{
+    width:22px; height:22px; border-radius:7px; border:2px solid rgba(74,42,24,.3); flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:.8rem; margin-top:2px;
+  }
+  .check-item.done .check-box{ background:var(--mint-500); border-color:var(--mint-500); color:white; }
+  .progress-mini{ height:8px; border-radius:5px; background:rgba(74,42,24,.12); overflow:hidden; margin:14px 0; }
+  .progress-mini-fill{ height:100%; background:var(--mint-500); width:0%; transition: width .3s ease; }
+
+  /* route steps */
+  .route{ display:flex; flex-direction:column; gap:0; }
+  .route-step{
+    display:flex; gap:16px; cursor:pointer; padding:10px 0;
+  }
+  .route-num{
+    width:34px; height:34px; border-radius:50%; background:var(--cocoa-800); color:var(--cream-050);
+    display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono',monospace;
+    font-size:.85rem; flex-shrink:0; position:relative;
+  }
+  .route-step:not(:last-child) .route-num::after{
+    content:''; position:absolute; top:34px; left:50%; width:2px; height:26px; background:rgba(74,42,24,.2);
+    transform:translateX(-50%);
+  }
+  .route-body .rt-title{ font-weight:700; padding-top:4px; }
+  .route-body .rt-desc{
+    font-size:.85rem; color:var(--cocoa-600); max-height:0; overflow:hidden; transition:max-height .3s ease;
+  }
+  .route-step.open .route-body .rt-desc{ max-height:60px; padding-top:4px; }
+
+  /* final slide */
+  .final-flow{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:center; margin:22px 0; }
+  .final-flow .fw{
+    font-family:'IBM Plex Mono',monospace; background:var(--cream-050); border:1.5px solid rgba(74,42,24,.15);
+    padding:9px 16px; border-radius:99px; font-size:.85rem; opacity:0; transform:translateY(8px);
+    animation: riseIn .5s ease forwards;
+  }
+  @keyframes riseIn{ to{ opacity:1; transform:translateY(0);} }
+  .arrow-sep{ color:var(--caramel-500); }
+  .challenge-box{
+    background: var(--cocoa-950); color:var(--cream-050); border-radius:20px; padding: 26px 30px;
+    max-width:680px; margin: 8px auto 0; text-align:left;
+  }
+  .challenge-box .q{ font-family:'Fraunces',serif; font-size:1.15rem; line-height:1.4; }
+
+  footer.help{
+    position:absolute; bottom:16px; left:20px; font-size:.72rem; color:var(--cocoa-600);
+    font-family:'IBM Plex Mono',monospace; opacity:.55; display:none;
+  }
+  @media (min-width:900px){ footer.help{ display:block; } }
+
+  svg text{ font-family:'IBM Plex Mono',monospace; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="choco-house" viewBox="0 0 120 110">
+      <rect x="16" y="46" width="88" height="58" rx="4" fill="var(--cocoa-600)"/>
+      <polygon points="10,50 60,10 110,50" fill="var(--caramel-500)"/>
+      <rect x="50" y="70" width="20" height="34" rx="2" fill="var(--cream-100)"/>
+      <rect x="26" y="58" width="16" height="16" rx="2" fill="var(--cream-100)" opacity=".85"/>
+      <rect x="78" y="58" width="16" height="16" rx="2" fill="var(--cream-100)" opacity=".85"/>
+      <circle cx="60" cy="24" r="4" fill="var(--cream-100)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span> Matemáticas aplicadas</div>
+    <div class="progress-label"><span id="slideNumLabel">01</span> / 16</div>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="deck" id="deck">
+
+    <!-- 1 -->
+    <section class="slide active">
+      <div class="slide-inner cover">
+        <div class="house-wrap"><svg viewBox="0 0 120 110"><use href="#choco-house"/></svg></div>
+        <div class="eyebrow" style="justify-content:center">SENA · Formación técnica</div>
+        <h1 class="display">Matemáticas aplicadas</h1>
+        <p class="sub">Área, ecuaciones y funciones</p>
+        <p class="tag pill">🍫 Aprendamos a resolver problemas de la vida real</p>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="slide">
+      <div class="slide-inner">
+        <div class="eyebrow">Introducción</div>
+        <h1 class="slide-title display">¿Para qué sirven las matemáticas?</h1>
+        <p class="subtitle">Pasa el cursor (o toca) cada tarjeta para ver un ejemplo.</p>
+        <div class="grid grid-3" id="usesGrid"></div>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="slide">
+      <div class="slide-inner">
+        <div class="eyebrow">Área</div>
+        <h1 class="slide-title display">¿Qué es el área?</h1>
+        <p class="subtitle">Es la superficie que ocupa una figura. Se expresa en unidades cuadradas: cm² · m² · mm².</p>
+        <div class="split">
+          <div>
+            <div class="control">
+              <div class="row"><label class="field-label">Base</label><span class="val" id="s3-base-val">5 cm</span></div>
+              <input type="range" id="s3-base" min="1" max="10" value="5">
+            </div>
+            <div class="control">
+              <div class="row"><label class="field-label">Altura</label><span class="val" id="s3-alt-val">3 cm</span></div>
+              <input type="range" id="s3-alt" min="1" max="8" value="3">
+            </div>
+            <div class="formula-box">A = <span class="accent" id="s3-base-txt">5</span> × <span class="accent" id="s3-alt-txt">3</span> = <span class="accent2" id="s3-area-txt">15</span> cm²</div>
+          </div>
+          <div class="shape-stage">
+            <svg width="220" height="200" viewBox="0 0 220 200">
+              <rect id="s3-rect" x="10" y="10" width="100" height="60" fill="var(--caramel-500)" rx="4"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="slide">
+      <div class="slide-inner">
+        <div class="eyebrow">Fórmulas básicas</div>
+        <h1 class="slide-title display">Fórmulas básicas de área</h1>
+        <p class="subtitle">Si una figura tiene varias formas, calculamos cada área y las sumamos.</p>
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="cuadrado">⬛ Cuadrado</button>
+          <button class="tab-btn" data-tab="rectangulo">▭ Rectángulo</button>
+          <button class="tab-btn" data-tab="triangulo">🔺 Triángulo</button>
+        </div>
+
+        <div class="tab-panel active" id="panel-cuadrado">
+          <div class="split">
+            <div>
+              <div class="control">
+                <div class="row"><label class="field-label">Lado</label><span class="val" id="s4c-l-val">6 cm</span></div>
+                <input type="range" id="s4c-l" min="2" max="10" value="6">
+              </div>
+              <div class="formula-box">A = lado × lado = <span class="accent" id="s4c-l-txt">6</span> × <span class="accent" id="s4c-l-txt2">6</span> = <span class="accent2" id="s4c-area">36</span> cm²</div>
+            </div>
+            <div class="shape-stage"><svg width="180" height="180" viewBox="0 0 180 180"><rect id="s4c-rect" x="10" y="10" width="80" height="80" fill="var(--mint-500)" rx="4"/></svg></div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-rectangulo">
+          <div class="split">
+            <div>
+              <div class="control">
+                <div class="row"><label class="field-label">Base</label><span class="val" id="s4r-b-val">8 cm</span></div>
+                <input type="range" id="s4r-b" min="2" max="10" value="8">
+              </div>
+              <div class="control">
+                <div class="row"><label class="field-label">Altura</label><span class="val" id="s4r-h-val">4 cm</span></div>
+                <input type="range" id="s4r-h" min="2" max="10" value="4">
+              </div>
+              <div class="formula-box">A = base × altura = <span class="accent" id="s4r-b-txt">8</span> × <span class="accent" id="s4r-h-txt">4</span> = <span class="accent2" id="s4r-area">32</span> cm²</div>
+            </div>
+            <div class="shape-stage"><svg width="200" height="180" viewBox="0 0 200 180"><rect id="s4r-rect" x="10" y="30" width="120" height="60" fill="var(--caramel-500)" rx="4"/></svg></div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-triangulo">
+          <div class="split">
+            <div>
+              <div class="control">
+                <div class="row"><label class="field-label">Base</label><span class="val" id="s4t-b-val">8 cm</span></div>
+                <input type="range" id="s4t-b" min="2" max="10" value="8">
+              </div>
+              <div class="control">
+                <div class="row"><label class="field-label">Altura</label><span class="val" id="s4t-h-val">5 cm</span></div>
+                <input type="range" id="s4t-h" min="2" max="10" value="5">
+              </div>
+              <div class="formula-box">A = (base × altura) ÷ 2 = (<span class="accent" id="s4t-b-txt">8</span> × <span class="accent" id="s4t-h-txt">5</span>) ÷ 2 = <span class="accent2" id="s4t-area">20</span> cm²</div>
+            </div>
+            <div class="shape-stage"><svg width="200" height="180" viewBox="0 0 200 180"><polygon id="s4t-tri" points="10,150 130,150 70,60" fill="#c9633e"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="slide">
+      <div class="slide-inner">
+        <div class="eyebrow">Figuras compuestas</div>
+        <h1 class="slide-title display">Área de una figura compuesta</h1>
+        <p class="subtitle">Una figura puede estar formada por varias figuras — como una casa: rectángulo + triángulo. Regla: <b>dividir → calcular → sumar</b>.</p>
+        <div class="split">
+          <div>
+            <div class="control">
+              <div class="row"><label class="field-label">Base de la casa</label><span class="val" id="s5-b-val">8 m</span></div>
+              <input type="range" id="s5-b" min="4" max="12" value="8">
+            </div>
+            <div class="control">
+              <div class="row"><label class="field-label">Altura del cuerpo</label><span class="val" id="s5-hr-val">5 m</span></div>
+              <input type="range" id="s5-hr" min="2" max="8" value="5">
+            </div>
+            <div class="control">
+              <div class="row"><label class="field-label">Altura del techo</label><span class="val" id="s5-ht-val">4 m</span></div>
+              <input type="range" id="s5-ht" min="1" max="6" value="4">
+            </div>
+            <div class="formula-box" style="font-size:.95rem;line-height:1.6">
+              Área rect. = <span class="accent" id="s5-arect">40</span> m²<br>
+              Área triáng. = <span class="accent" id="s5-atri">16</span> m²<br>
+              <span class="accent2">Área total = <span id="s5-atotal">56</span> m²</span>
+            </div>
+          </div>
+          <div class="shape-stage">
+            <svg width="240" height="220" viewBox="0 0 240 220">
+              <rect id="s5-rect" x="60" y="100" width="120" height="90" fill="var(--cocoa-600)" rx="3"/>
+              <polygon id="s5-tri" points="60,100 180,100 120,40" fill="var(--caramel-500)"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 -->
+    <section class="slide">
+      <div class="slide-inner">
+        <div class="eyebrow">Ecuaciones</div>
+        <h1 class="slide-title display">¿Qué es una ecuación?</h1>
+        <p class="subtitle">Una ecuación es una igualdad donde puede existir un valor desconocido.</p>
+        <div class="balance-wrap">
+          <div class="formula-box" style="font-size:1.4rem">x + 5 = 12</div>
+          <div style="display:flex; gap:10px; align-items:center; margin-top:8px;">
+            <label class="field-label" style="margin:0">¿Cuánto vale x?</label>
+            <input type="number" id="s6-guess" placeholder="x = ?">
+            <button class="btn mint" id="s6-check">Comprobar</button>
+            <button class="btn ghost" id="s6-reveal">Ver solución</button>
+          </div>
+          <div class="result-msg" id="s6-msg"></div>
+          <div class="steps-box" id="s6-steps" style="width:100%;max-width:340px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 -->
+    <section class="slide">
+      <div class="slide-inner">
+        <div class="eyebrow">Despeje</div>
+        <h1 class="slide-title display">¿Cómo despejamos?</h1>
+        <p class="subtitle">La idea es sencilla: dejar la x sola.</p>
+        <div class="split">
+          <div>
+            <div class="formula-box" style="font-size:1.2rem">3x + 6 = 18</div>
+            <div style="margin-top:16px"><button class="btn" id="s7-next">Siguiente paso →</button> <button class="btn ghost" id="s7-reset">Reiniciar</button></div>
+            <div class="steps-box" id="s7-steps"></div>
+          </div>
+          <div class="card" style="padding:20px">
+            <div class="eyebrow" style="margin-bottom:12px">Practica con otros números</div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+              <div><label class="field-label">a</label><input type="number" id="s7-a" value="2" style="width:70px"></div>
+              <div><label class="field-label">b</label><input type="number" id="s7-b" value="4" style="width:70px"></div>
+              <div><label class="field-label">c</label><input type="number" id="s7-c" value="10" style="width:70px"></div>
+            </div>
+            <p style="font-size:.85rem;color:var(--cocoa-600); margin:0 0 12px">Ecuación: ax + b = c</p>
+            <button class="btn mint" id="s7-solve">Resolver</button>
+            <div class="steps-box" id="s7-custom-steps"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 -->
+    <section class="slide">
+      <div class="slide-inner">
+        <div class="eyebrow">Variables</div>
+        <h1 class="slide-title display">¿Qué es una variable?</h1>
+        <p class="subtitle">Una variable es un valor que puede cambiar. Usaremos <b>x</b> para representar la cantidad de casas.</p>
+        <div class="control" style="max-width:420px">
+          <div class="row"><label class="field-label">x = cantidad de casas</label><span class="val" id="s8-x-val">5</span></div>
+          <input type="range" id="s8-x" min="1" max="20" value="5">
+        </div>
+        <p class="mono" style="margin:14px 0 8px" id="s8-text">x = 5 → 5 casas</p>
+        <div class="house-row" id="s8-houses"></div>
+      </div>
+    </section>
+
+    <!-- 9 -->
+    <section class="slide">
+      <div class="slide-inner">
+        <div class="eyebrow">Funciones</div>
+        <h1 class="slide-title display">¿Qué es una función?</h1>
+        <p class="subtitle">Muestra cómo cambia una cantidad cuando cambia otra. Ejemplo sencillo: costo de decorar x casas, C(x) = 50.000 + 10.000x.</p>
+        <div class="tabs">
+          <button class="tab-btn active" data-tab9="formula">Fórmula</button>
+          <button class="tab-btn" data-tab9="tabla">Tabla</button>
+          <button class="tab-btn" data-tab9="grafica">Gráfica</button>
+        </div>
+        <div class="tab-panel active" id="panel9-formula">
+          <div class="formula-box">C(x) = <span class="accent">50.000</span> + <span class="accent2">10.000</span>x</div>
+          <p style="color:var(--cocoa-600); font-size:.88rem; margin-top:14px">Más casas → mayor costo. Podemos representarlo con una fórmula, una tabla o una gráfica.</p>
+        </div>
+        <div class="tab-panel" id="panel9-tabla">
+          <table style="border-collapse:collapse; font-family:'IBM Plex Mono',monospace; font-size:.88rem">
+            <thead><tr><th style="text-align:left;padding:6px 18px 6px 0;color:var(--cocoa-600)">x (casas)</th><th style="text-align:left;padding:6px 0;color:var(--cocoa-600)">C(x)</th></tr></thead>
+            <tbody id="s9-table-body"></tbody>
+          </table>
+        </div>
+        <div class="tab-panel" id="panel9-grafica">
+          <svg width="360" height="230" viewBox="0 0 360 230" id="s9-chart"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 -->
+    <section class="slide">
+      <div class="slide-inner">
+        <div class="eyebrow">Costos</div>
+        <h1 class="slide-title display">Costos fijos y variables</h1>
+        <p class="subtitle">Toca cada tarjeta para ver por qué es fija o variable.</p>
+        <div class="grid grid-3" id="costGrid"></div>
+      </div>
+    </section>
+
+    <!-- 11 -->
+    <section class="slide">
+      <div class="slide-inner">
+        <div class="eyebrow">Función de costo</div>
+        <h1 class="slide-title display">Función de costo</h1>
+        <p class="subtitle">C(x) = F + Vx &nbsp;·&nbsp; F = costo fijo &nbsp;·&nbsp; V = costo de una unidad &nbsp;·&nbsp; x = cantidad</p>
+        <div style="display:flex; gap:24px; flex-wrap:wrap; margin-bottom:18px;">
+          <div><label class="field-label">Costo fijo (F)</label><input type="number" id="s11-F" value="500000"></div>
+          <div><label class="field-label">Costo por unidad (V)</label><input type="number" id="s11-V" value="80000"></div>
+        </div>
+        <div class="formula-box" id="s11-formula" style="font-size:1.1rem"></div>
+      </div>
+    </section>
+
+    <!-- 12 -->
+    <section class="slide">
+      <div class="slide-inner">
+        <div class="eyebrow">Ejemplo</div>
+        <h1 class="slide-title display">Ejemplo aplicado</h1>
+        <p class="subtitle">Mueve x para ver el costo total, usando los valores F y V de la diapositiva anterior.</p>
+        <div class="control" style="max-width:420px">
+          <div class="row"><label class="field-label">x = cantidad de casas</label><span class="val" id="s12-x-val">10</span></div>
+          <input type="range" id="s12-x" min="0" max="30" value="10">
+        </div>
+        <div class="steps-box" id="s12-steps" style="max-width:460px"></div>
+      </div>
+    </section>
+
+    <!-- 13 -->
+    <section class="slide">
+      <div class="slide-inner">
+        <div class="eyebrow">Decisiones</div>
+        <h1 class="slide-title display">¿Cómo tomar una decisión?</h1>
+        <p class="subtitle">No basta con obtener un resultado. Toca cada pregunta.</p>
+        <div id="accWrap" style="max-width:640px"></div>
+        <p class="pill" style="margin-top:18px">Matemáticas = calcular + comparar + decidir</p>
+      </div>
+    </section>
+
+    <!-- 14 -->
+    <section class="slide">
+      <div class="slide-inner">
+        <div class="eyebrow">Actividad</div>
+        <h1 class="slide-title display">🍫🏠 Aplicamos lo aprendido: casa de chocolate</h1>
+        <p class="subtitle">Marca cada punto a medida que lo vayas resolviendo.</p>
+        <div class="progress-mini"><div class="progress-mini-fill" id="s14-fill"></div></div>
+        <p class="mono" id="s14-count" style="font-size:.8rem;color:var(--cocoa-600)">0/4 completado</p>
+        <div id="s14-list" style="max-width:640px; margin-top:10px"></div>
+      </div>
+    </section>
+
+    <!-- 15 -->
+    <section class="slide">
+      <div class="slide-inner">
+        <div class="eyebrow">Ruta</div>
+        <h1 class="slide-title display">Ruta para resolver</h1>
+        <p class="subtitle">Toca cada paso para ver el detalle.</p>
+        <div class="route" id="routeWrap"></div>
+      </div>
+    </section>
+
+    <!-- 16 -->
+    <section class="slide">
+      <div class="slide-inner cover">
+        <div class="house-wrap"><svg viewBox="0 0 120 110"><use href="#choco-house"/></svg></div>
+        <div class="eyebrow" style="justify-content:center">¡Ahora sí!</div>
+        <h1 class="display" style="font-size:clamp(1.6rem,4vw,2.4rem)">El reto</h1>
+        <div class="challenge-box">
+          <p class="q">¿Cómo podemos fabricar y entregar una casa de chocolate utilizando las matemáticas para reducir costos y aprovechar mejor los materiales?</p>
+        </div>
+        <div class="final-flow" id="finalFlow"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <button class="navbtn" id="prevBtn" aria-label="Anterior">←</button>
+  <button class="navbtn" id="nextBtn" aria-label="Siguiente">→</button>
+  <div class="dots" id="dots"></div>
+  <footer class="help">usa ← → o haz clic en los puntos</footer>
+</div>
+
+<script>
+(function(){
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let idx = 0;
+  const dotsWrap = document.getElementById('dots');
+  const numLabel = document.getElementById('slideNumLabel');
+  const fill = document.getElementById('progressFill');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+
+  for(let i=0;i<total;i++){
+    const b = document.createElement('button');
+    b.className = 'dot-btn' + (i===0?' active':'');
+    b.addEventListener('click', ()=>goTo(i));
+    dotsWrap.appendChild(b);
+  }
+  const dotEls = dotsWrap.querySelectorAll('.dot-btn');
+
+  function goTo(i){
+    if(i<0||i>=total) return;
+    slides[idx].classList.remove('active');
+    idx = i;
+    slides[idx].classList.add('active');
+    dotEls.forEach((d,k)=>d.classList.toggle('active', k===idx));
+    numLabel.textContent = String(idx+1).padStart(2,'0');
+    fill.style.width = ((idx+1)/total*100)+'%';
+    prevBtn.disabled = idx===0;
+    nextBtn.disabled = idx===total-1;
+  }
+  prevBtn.addEventListener('click', ()=>goTo(idx-1));
+  nextBtn.addEventListener('click', ()=>goTo(idx+1));
+  document.addEventListener('keydown', (e)=>{
+    if(e.key==='ArrowRight') goTo(idx+1);
+    if(e.key==='ArrowLeft') goTo(idx-1);
+  });
+  goTo(0);
+
+  const fmt = n => '$' + Math.round(n).toLocaleString('es-CO');
+
+  /* ---- Slide 2: usos ---- */
+  const uses = [
+    {icon:'📏', label:'Medir', desc:'Tomar dimensiones exactas de un producto o espacio.'},
+    {icon:'📐', label:'Calcular áreas', desc:'Saber cuánta superficie ocupa una figura.'},
+    {icon:'💰', label:'Calcular costos', desc:'Estimar cuánto cuesta fabricar algo.'},
+    {icon:'🔢', label:'Encontrar valores desconocidos', desc:'Resolver ecuaciones para hallar una incógnita.'},
+    {icon:'📊', label:'Comparar opciones', desc:'Elegir la alternativa más conveniente.'},
+    {icon:'💡', label:'Tomar decisiones', desc:'Ej: cuánto material necesitamos para fabricar un producto.'},
+  ];
+  const usesGrid = document.getElementById('usesGrid');
+  uses.forEach(u=>{
+    const el = document.createElement('div');
+    el.className = 'card use-card';
+    el.innerHTML = `<div class="icon">${u.icon}</div><div class="label">${u.label}</div><div class="desc">${u.desc}</div>`;
+    usesGrid.appendChild(el);
+  });
+
+  /* ---- Slide 3: área rectángulo ---- */
+  const s3base = document.getElementById('s3-base'), s3alt = document.getElementById('s3-alt');
+  function updS3(){
+    const b = +s3base.value, h = +s3alt.value;
+    document.getElementById('s3-base-val').textContent = b+' cm';
+    document.getElementById('s3-alt-val').textContent = h+' cm';
+    document.getElementById('s3-base-txt').textContent = b;
+    document.getElementById('s3-alt-txt').textContent = h;
+    document.getElementById('s3-area-txt').textContent = b*h;
+    const rect = document.getElementById('s3-rect');
+    const w = b*18, hh = h*18;
+    rect.setAttribute('width', w); rect.setAttribute('height', hh);
+    rect.setAttribute('x', 110-w/2); rect.setAttribute('y', 180-hh);
+  }
+  s3base.addEventListener('input', updS3); s3alt.addEventListener('input', updS3); updS3();
+
+  /* ---- Slide 4: tabs + shapes ---- */
+  document.querySelectorAll('[data-tab]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('[data-tab]').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('#panel-cuadrado,#panel-rectangulo,#panel-triangulo').forEach(p=>p.classList.remove('active'));
+      document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+    });
+  });
+  const s4cl = document.getElementById('s4c-l');
+  function updS4c(){
+    const l = +s4cl.value;
+    document.getElementById('s4c-l-val').textContent = l+' cm';
+    document.getElementById('s4c-l-txt').textContent = l;
+    document.getElementById('s4c-l-txt2').textContent = l;
+    document.getElementById('s4c-area').textContent = l*l;
+    const r = document.getElementById('s4c-rect'); const sz = l*8;
+    r.setAttribute('width', sz); r.setAttribute('height', sz);
+    r.setAttribute('x', 90-sz/2); r.setAttribute('y', 90-sz/2);
+  }
+  s4cl.addEventListener('input', updS4c); updS4c();
+
+  const s4rb = document.getElementById('s4r-b'), s4rh = document.getElementById('s4r-h');
+  function updS4r(){
+    const b=+s4rb.value, h=+s4rh.value;
+    document.getElementById('s4r-b-val').textContent=b+' cm';
+    document.getElementById('s4r-h-val').textContent=h+' cm';
+    document.getElementById('s4r-b-txt').textContent=b;
+    document.getElementById('s4r-h-txt').textContent=h;
+    document.getElementById('s4r-area').textContent=b*h;
+    const r = document.getElementById('s4r-rect'); const w=b*11, hh=h*11;
+    r.setAttribute('width', w); r.setAttribute('height', hh);
+    r.setAttribute('x', 100-w/2); r.setAttribute('y', 90-hh/2);
+  }
+  s4rb.addEventListener('input', updS4r); s4rh.addEventListener('input', updS4r); updS4r();
+
+  const s4tb = document.getElementById('s4t-b'), s4th = document.getElementById('s4t-h');
+  function updS4t(){
+    const b=+s4tb.value, h=+s4th.value;
+    document.getElementById('s4t-b-val').textContent=b+' cm';
+    document.getElementById('s4t-h-val').textContent=h+' cm';
+    document.getElementById('s4t-b-txt').textContent=b;
+    document.getElementById('s4t-h-txt').textContent=h;
+    document.getElementById('s4t-area').textContent = (b*h/2).toFixed(b*h%2===0?0:1);
+    const tri = document.getElementById('s4t-tri');
+    const w=b*11, hh=h*11, cx=100, base_y=150;
+    tri.setAttribute('points', `${cx-w/2},${base_y} ${cx+w/2},${base_y} ${cx},${base_y-hh}`);
+  }
+  s4tb.addEventListener('input', updS4t); s4th.addEventListener('input', updS4t); updS4t();
+
+  /* ---- Slide 5: casa compuesta ---- */
+  const s5b=document.getElementById('s5-b'), s5hr=document.getElementById('s5-hr'), s5ht=document.getElementById('s5-ht');
+  function updS5(){
+    const b=+s5b.value, hr=+s5hr.value, ht=+s5ht.value;
+    document.getElementById('s5-b-val').textContent=b+' m';
+    document.getElementById('s5-hr-val').textContent=hr+' m';
+    document.getElementById('s5-ht-val').textContent=ht+' m';
+    const arect=b*hr, atri=b*ht/2;
+    document.getElementById('s5-arect').textContent=arect;
+    document.getElementById('s5-atri').textContent=atri;
+    document.getElementById('s5-atotal').textContent=(arect+atri);
+    const w=b*13, hRect=hr*13, hTri=ht*13, cx=120, baseY=190;
+    const rect=document.getElementById('s5-rect'), tri=document.getElementById('s5-tri');
+    rect.setAttribute('x', cx-w/2); rect.setAttribute('y', baseY-hRect);
+    rect.setAttribute('width', w); rect.setAttribute('height', hRect);
+    tri.setAttribute('points', `${cx-w/2},${baseY-hRect} ${cx+w/2},${baseY-hRect} ${cx},${baseY-hRect-hTri}`);
+  }
+  [s5b,s5hr,s5ht].forEach(el=>el.addEventListener('input', updS5)); updS5();
+
+  /* ---- Slide 6: ecuación ---- */
+  const s6guess = document.getElementById('s6-guess'), s6msg = document.getElementById('s6-msg');
+  document.getElementById('s6-check').addEventListener('click', ()=>{
+    const v = +s6guess.value;
+    if(s6guess.value===''){ s6msg.textContent='Escribe un valor para x.'; s6msg.className='result-msg'; return; }
+    if(v+5===12){ s6msg.textContent='✔️ ¡Correcto! 7 + 5 = 12'; s6msg.className='result-msg ok'; }
+    else { s6msg.textContent='Aún no. Intenta de nuevo.'; s6msg.className='result-msg bad'; }
+  });
+  document.getElementById('s6-reveal').addEventListener('click', ()=>{
+    const box = document.getElementById('s6-steps');
+    box.innerHTML = `
+      <div class="step-line" data-d="0">x = 12 - 5</div>
+      <div class="step-line" data-d="1">x = 7</div>
+      <div class="step-line" data-d="2">Comprobamos: 7 + 5 = 12 ✔️</div>`;
+    box.querySelectorAll('.step-line').forEach((el,i)=> setTimeout(()=>el.classList.add('show'), i*260));
+  });
+
+  /* ---- Slide 7: despeje ---- */
+  const s7StepsData = ['3x + 6 = 18','3x = 18 - 6','3x = 12','x = 12 ÷ 3','x = 4'];
+  let s7i = 0;
+  const s7box = document.getElementById('s7-steps');
+  function renderS7(){
+    s7box.innerHTML = s7StepsData.slice(0, s7i+1).map((t,i)=>`<div class="step-line show">${t}</div>`).join('');
+  }
+  document.getElementById('s7-next').addEventListener('click', ()=>{ if(s7i<s7StepsData.length-1){ s7i++; renderS7(); } });
+  document.getElementById('s7-reset').addEventListener('click', ()=>{ s7i=0; renderS7(); });
+  renderS7();
+
+  document.getElementById('s7-solve').addEventListener('click', ()=>{
+    const a=+document.getElementById('s7-a').value, b=+document.getElementById('s7-b').value, c=+document.getElementById('s7-c').value;
+    const box = document.getElementById('s7-custom-steps');
+    if(a===0){ box.innerHTML = '<div class="step-line show">a no puede ser 0.</div>'; return; }
+    const x = (c-b)/a;
+    box.innerHTML = `
+      <div class="step-line show">${a}x + ${b} = ${c}</div>
+      <div class="step-line show">${a}x = ${c} - ${b}</div>
+      <div class="step-line show">${a}x = ${c-b}</div>
+      <div class="step-line show">x = ${(c-b)} ÷ ${a} = ${x}</div>`;
+  });
+
+  /* ---- Slide 8: variable ---- */
+  const s8x = document.getElementById('s8-x');
+  function updS8(){
+    const n = +s8x.value;
+    document.getElementById('s8-x-val').textContent = n;
+    document.getElementById('s8-text').textContent = `x = ${n} → ${n} casa${n===1?'':'s'}`;
+    const row = document.getElementById('s8-houses');
+    row.innerHTML = '';
+    for(let i=0;i<n;i++){ const s=document.createElement('span'); s.textContent='🏠'; row.appendChild(s); }
+  }
+  s8x.addEventListener('input', updS8); updS8();
+
+  /* ---- Slide 9: función tabs ---- */
+  document.querySelectorAll('[data-tab9]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('[data-tab9]').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('#panel9-formula,#panel9-tabla,#panel9-grafica').forEach(p=>p.classList.remove('active'));
+      document.getElementById('panel9-'+btn.dataset.tab9).classList.add('active');
+    });
+  });
+  const s9F=50000, s9V=10000;
+  const tbody = document.getElementById('s9-table-body');
+  for(let x=1;x<=5;x++){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="padding:5px 18px 5px 0;">${x}</td><td style="padding:5px 0;">${fmt(s9F+s9V*x)}</td>`;
+    tbody.appendChild(tr);
+  }
+  (function drawChart(){
+    const svg = document.getElementById('s9-chart');
+    const W=360,H=230,pad=40;
+    const xs=[0,1,2,3,4,5];
+    const ys = xs.map(x=>s9F+s9V*x);
+    const maxY = Math.max(...ys);
+    const px = x => pad + x*( (W-pad-20) / 5 );
+    const py = y => H-pad - (y/maxY)*(H-pad-20);
+    let pts = xs.map(x=>`${px(x)},${py(s9F+s9V*x)}`).join(' ');
+    svg.innerHTML = `
+      <line x1="${pad}" y1="${H-pad}" x2="${W-10}" y2="${H-pad}" stroke="rgba(74,42,24,.3)"/>
+      <line x1="${pad}" y1="10" x2="${pad}" y2="${H-pad}" stroke="rgba(74,42,24,.3)"/>
+      <polyline points="${pts}" fill="none" stroke="var(--mint-500)" stroke-width="2.5"/>
+      ${xs.map(x=>`<circle cx="${px(x)}" cy="${py(s9F+s9V*x)}" r="3.5" fill="var(--caramel-500)"/>`).join('')}
+      ${xs.map(x=>`<text x="${px(x)}" y="${H-pad+16}" font-size="9" fill="var(--cocoa-600)" text-anchor="middle">${x}</text>`).join('')}
+      <text x="${W/2}" y="${H-6}" font-size="9" fill="var(--cocoa-600)" text-anchor="middle">x (casas)</text>
+    `;
+  })();
+
+  /* ---- Slide 10: costos flip cards ---- */
+  const costs = [
+    {icon:'🏢', name:'Alquiler', type:'fixed', desc:'No cambia aunque produzcas más o menos casas.'},
+    {icon:'👷', name:'Salario', type:'fixed', desc:'Se paga igual, sin importar la producción.'},
+    {icon:'🛠️', name:'Equipos', type:'fixed', desc:'Su costo ya está pagado, independiente de x.'},
+    {icon:'🍫', name:'Chocolate', type:'variable', desc:'Aumenta si haces más casas.'},
+    {icon:'🎀', name:'Decoración', type:'variable', desc:'Cambia según cuánto decores cada unidad.'},
+    {icon:'📦', name:'Empaque', type:'variable', desc:'Se necesita uno por cada casa producida.'},
+  ];
+  const costGrid = document.getElementById('costGrid');
+  costs.forEach(c=>{
+    const el = document.createElement('div');
+    el.className = 'flip-card';
+    el.innerHTML = `<div class="flip-inner">
+        <div class="flip-face flip-front ${c.type}">
+          <div class="icon">${c.icon}</div>
+          <div class="name">${c.name}</div>
+          <div class="tag2 ${c.type}">${c.type==='fixed'?'COSTO FIJO':'COSTO VARIABLE'}</div>
+        </div>
+        <div class="flip-face flip-back">${c.desc}</div>
+      </div>`;
+    el.addEventListener('click', ()=> el.classList.toggle('flipped'));
+    costGrid.appendChild(el);
+  });
+
+  /* ---- Slide 11 & 12: función de costo ---- */
+  const s11F = document.getElementById('s11-F'), s11V = document.getElementById('s11-V');
+  const s12x = document.getElementById('s12-x');
+  function updS11(){
+    const F=+s11F.value, V=+s11V.value;
+    document.getElementById('s11-formula').innerHTML = `C(x) = <span class="accent">${F.toLocaleString('es-CO')}</span> + <span class="accent2">${V.toLocaleString('es-CO')}</span>x`;
+    updS12();
+  }
+  function updS12(){
+    const F=+s11F.value, V=+s11V.value, x=+s12x.value;
+    document.getElementById('s12-x-val').textContent = x;
+    const total = F + V*x;
+    document.getElementById('s12-steps').innerHTML = `
+      <div class="step-line show">C(${x}) = ${F.toLocaleString('es-CO')} + ${V.toLocaleString('es-CO')}(${x})</div>
+      <div class="step-line show">C(${x}) = ${F.toLocaleString('es-CO')} + ${(V*x).toLocaleString('es-CO')}</div>
+      <div class="step-line show" style="font-weight:700;color:var(--mint-500)">C(${x}) = ${fmt(total)}</div>`;
+  }
+  s11F.addEventListener('input', updS11); s11V.addEventListener('input', updS11);
+  s12x.addEventListener('input', updS12);
+  updS11();
+
+  /* ---- Slide 13: accordion ---- */
+  const questions = [
+    {q:'¿Cuál opción cuesta menos?', a:'Compara el valor total C(x) de cada alternativa antes de decidir.'},
+    {q:'¿Cuál utiliza menos material?', a:'Revisa cuánta materia prima consume cada diseño.'},
+    {q:'¿Cuál genera menos desperdicio?', a:'Piensa en sobrantes de material al fabricar.'},
+    {q:'¿Cuál protege mejor el producto?', a:'Considera empaque y resistencia durante el transporte.'},
+  ];
+  const accWrap = document.getElementById('accWrap');
+  questions.forEach(item=>{
+    const el = document.createElement('div');
+    el.className = 'acc-item';
+    el.innerHTML = `<div class="acc-q">🤔 ${item.q} <span class="chev">+</span></div><div class="acc-a">${item.a}</div>`;
+    el.querySelector('.acc-q').addEventListener('click', ()=> el.classList.toggle('open'));
+    accWrap.appendChild(el);
+  });
+
+  /* ---- Slide 14: checklist ---- */
+  const tasks = [
+    {l:'A', t:'Calcular su área.'},
+    {l:'B', t:'Crear una función para calcular su costo.'},
+    {l:'C', t:'Proponer una alternativa más rentable.'},
+    {l:'D', t:'Explicar los resultados en un informe.'},
+  ];
+  const listWrap = document.getElementById('s14-list');
+  function updS14(){
+    const done = listWrap.querySelectorAll('.check-item.done').length;
+    document.getElementById('s14-fill').style.width = (done/4*100)+'%';
+    document.getElementById('s14-count').textContent = done+'/4 completado';
+  }
+  tasks.forEach(task=>{
+    const el = document.createElement('div');
+    el.className = 'check-item';
+    el.innerHTML = `<div class="check-box">✓</div><div><b>${task.l}.</b> ${task.t}</div>`;
+    el.addEventListener('click', ()=>{ el.classList.toggle('done'); updS14(); });
+    listWrap.appendChild(el);
+  });
+  updS14();
+
+  /* ---- Slide 15: route ---- */
+  const routeSteps = [
+    {t:'Identificar los datos', d:'¿Qué información tenemos?'},
+    {t:'Elegir la fórmula', d:'¿Qué necesito calcular?'},
+    {t:'Realizar las operaciones', d:'Calculo el resultado.'},
+    {t:'Construir la función', d:'C(x) = F + Vx'},
+    {t:'Interpretar', d:'¿Qué significa el resultado?'},
+    {t:'Proponer', d:'¿Cuál es la mejor solución?'},
+  ];
+  const routeWrap = document.getElementById('routeWrap');
+  routeSteps.forEach((s,i)=>{
+    const el = document.createElement('div');
+    el.className = 'route-step';
+    el.innerHTML = `<div class="route-num">${i+1}</div><div class="route-body"><div class="rt-title">${s.t}</div><div class="rt-desc">${s.d}</div></div>`;
+    el.addEventListener('click', ()=> el.classList.toggle('open'));
+    routeWrap.appendChild(el);
+  });
+
+  /* ---- Slide 16: final flow ---- */
+  const flowWords = ['Comprender','→','calcular','→','interpretar','→','proponer'];
+  const flowWrap = document.getElementById('finalFlow');
+  flowWords.forEach((w,i)=>{
+    const el = document.createElement('span');
+    if(w==='→'){ el.className='arrow-sep final-flow-arrow'; el.textContent='→'; el.style.animationDelay=(i*0.12)+'s'; }
+    else { el.className='fw'; el.textContent=w; }
+    el.style.animationDelay = (i*0.12)+'s';
+    flowWrap.appendChild(el);
+  });
+
+})();
+</script>
+</body>
+</html>
